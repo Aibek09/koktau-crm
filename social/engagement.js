@@ -130,10 +130,10 @@ function overview(state,match,mode,{safe},params) {
 }
 
 // Original color artwork distributed by the vector logo catalogue gilbarbara/logos.
-const brandFiles={Instagram:'instagram-icon',WhatsApp:'whatsapp-icon',TikTok:'tiktok-icon'};
+const brandFiles={Instagram:'instagram-icon.svg',WhatsApp:'whatsapp-icon.svg',TikTok:'tiktok-icon.svg','2GIS':'2gis-icon.jpg'};
 const channelMark = channel => {
   const file=brandFiles[channel];
-  return file?`<span class="eng-mark brand-art" aria-hidden="true"><img width="24" height="24" alt="" src="${new URL('./brands/'+file+'.svg',import.meta.url).href}"></span>`:`<span class="eng-mark gis" aria-hidden="true">${channel==='2GIS'?'2ГИС':'•'}</span>`;
+  return file?`<span class="eng-mark brand-art" aria-hidden="true"><img width="24" height="24" alt="" src="${new URL('./brands/'+file,import.meta.url).href}"></span>`:`<span class="eng-mark gis" aria-hidden="true">•</span>`;
 };
 const demoAccounts={Instagram:'@koktal.demo',TikTok:'@koktal.demo',WhatsApp:'Коктал · демо-номер','2GIS':'Коктал · демо-карточка'};
 const recordAccount = r => r.demo ? demoAccounts[r.channel] : r.accountLabel || (r.account==='Подключённый TikTok' ? '' : r.account) || 'Аккаунт не указан';
