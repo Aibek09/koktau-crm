@@ -211,15 +211,23 @@ function contentQueue(data,match,{safe,button,pill},params,mode) {
     const source=videos.find(v=>v.id===item.video), result=item.result;
     const action={'Идея':'select','Отбор':'script','Сценарий':'produce','В производстве':'publish','Опубликовано':result?'review-result':'result'}[item.status];
     const link=result?.link||item.publication?.link;
-    detail=`<aside class="eng-detail"><small>${safe(item.status)} · ${safe(item.owner||'Ответственный не назначен')}</small><h2>${safe(item.title)}</h2>
-      ${source?jump('Источник · '+safe(source.title),'content',mode,source.id):''}
-      <h4>Наблюдение</h4><p>${safe(item.evidence)}</p><h4>Гипотеза</h4><p>${safe(item.hypothesis||item.hook)}</p>
-      <small>Формат · ${safe(item.format||'Короткое вертикальное видео')}</small>${item.hook&&item.hypothesis&&item.hook!==item.hypothesis?`<h4>Хук</h4><blockquote>${safe(item.hook)}</blockquote>`:''}
-      <h4>Сценарий</h4><p>${safe(item.script)}</p>
+    const script=item.script?.trim()||'';
+    const scenes=script.split(/\s+(?=\d+\s*[–—-]\s*\d+\s*с\s*[·:])/u);
+    const timed=scenes.map(line=>line.match(/^(\d+\s*[–—-]\s*\d+\s*с)\s*[·:]\s*([\s\S]+)$/u));
+    const storyboard=timed.length && timed.every(Boolean)
+      ? `<ol class="brief-scenes">${timed.map(([,time,text])=>`<li><b>${safe(time)}</b><span>${safe(text)}</span></li>`).join('')}</ol>`
+      : `<p>${safe(script||'Сценарий пока не добавлен')}</p>`;
+    detail=`<aside class="eng-detail brief-card">
+      <div class="brief-meta">${pill(item.status,item.result?'green':'blue')}<small>${safe(item.owner||'Ответственный не назначен')}</small></div>
+      <header><h2>${safe(item.title)}</h2><small>${safe(item.format||'Короткое вертикальное видео')}</small></header>
+      ${item.hypothesis||item.hook?`<section><h4>Гипотеза</h4><p>${safe(item.hypothesis||item.hook)}</p></section>`:''}
+      ${item.hook&&item.hypothesis&&item.hook!==item.hypothesis?`<section><h4>Начало ролика</h4><p>${safe(item.hook)}</p></section>`:''}
+      <section><h4>Сценарий</h4>${storyboard}</section>
+      ${source||item.evidence?`<section class="brief-source"><h4>Наблюдение${source?' · '+safe(source.channel):''}</h4>${source?`<a href="${href('content',mode,source.id)}">${safe(source.title)}</a>`:''}${item.evidence?`<p>${safe(item.evidence)}</p>`:''}</section>`:''}
       ${result?`<div class="eng-result"><small>За ${number(result.days)} дн.</small><strong>${number(result.views)} просмотров</strong><span>Вовлечение · ${rate(result)===null?'—':number(rate(result))+'%'}${source?.days===result.days&&source.views?' · '+number((result.views/source.views-1)*100)+'% просмотров к исходному ролику':''}</span></div>`:''}
       ${link&&/^https:\/\//i.test(link)?`<a class="eng-jump" rel="noreferrer" target="_blank" href="${safe(link)}">Открыть публикацию ↗</a>`:''}
       ${item.conclusion?`<h4>Вывод команды</h4><p>${safe(item.conclusion)}</p>`:''}
-      <div class="eng-actions">${action?button(next(item),'eng-'+action,id,'primary'):''}${button('Редактировать карточку','eng-brief',id,'small')}${result&&item.status==='Опубликовано'?button('Уточнить показатели','eng-result',id,'small'):''}</div></aside>`;
+      <div class="eng-actions">${action?button(next(item),'eng-'+action,id,'primary'):''}${button('Редактировать','eng-brief',id,'small')}${result&&item.status==='Опубликовано'?button('Уточнить показатели','eng-result',id,'small'):''}</div></aside>`;
   }
   return `<div class="eng-split"><section><h2>Очередь контента</h2>${list}${!ideas.length?jump('Выбрать ролик для идеи','content',mode):''}</section>${detail}</div>`;
 }
