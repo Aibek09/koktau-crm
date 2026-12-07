@@ -130,7 +130,7 @@ function overview(state,match,mode,{safe},params) {
 }
 
 // Original color artwork distributed by the vector logo catalogue gilbarbara/logos.
-const brandFiles={Instagram:'instagram-icon.svg',WhatsApp:'whatsapp-icon.svg',TikTok:'tiktok-icon.svg','2GIS':'2gis-icon.jpg'};
+const brandFiles={Instagram:'instagram-color.png',WhatsApp:'whatsapp-icon.svg',TikTok:'tiktok-icon.svg','2GIS':'2gis-icon.jpg'};
 const channelMark = channel => {
   const file=brandFiles[channel];
   return file?`<span class="eng-mark brand-art" aria-hidden="true"><img width="24" height="24" alt="" src="${new URL('./brands/'+file,import.meta.url).href}"></span>`:`<span class="eng-mark gis" aria-hidden="true">•</span>`;
@@ -174,7 +174,6 @@ function content(data,match,ui,params,mode,tab) {
     detail=`<small>${safe(item.channel)} · ${safe(recordAccount(item))} · за ${item.days} дн.</small><h2>${safe(item.title)}</h2><div class="eng-result"><small>Оценка ролика</small><strong>${score.label}</strong><span>Индекс к базе · ${score.ratio===null?'—':score.ratio.toLocaleString('ru-RU',{maximumFractionDigits:3})+'×'}</span></div>
     <div class="eng-basis"><b>Метрика</b><b>Ролик</b><b>Медиана (n)</b>${score.metrics.map(m=>`<span>${m.name}</span><span>${Number.isFinite(m.value)?number(m.value)+m.unit:'Нет данных'}</span><span>${m.base===null?'—':number(m.base)+m.unit} (${m.n})</span>`).join('')}</div>
     <small>Лайки · ${number(item.likes)}　Комментарии · ${number(item.comments)}　Репосты · ${number(item.shares)}</small>
-    <details><summary>Как считается оценка</summary><p>Берём другие ролики того же аккаунта и платформы за такой же срок после публикации. Для каждой метрики нужно минимум три значения и медиана выше нуля. Делим показатель ролика на медиану. Итог — медиана доступных отношений. От 1,20× — выше обычного, до 0,80× включительно — ниже, между ними — в пределах нормы. Если сравнивать нечего, показываем «Мало данных».</p><p>Вовлечение — сумма лайков, комментариев и репостов на просмотр. Досмотры — процент просмотров до конца.</p></details>
     <div class="eng-actions">${idea?jump('Материал в очереди','queue',mode,idea.id):button('Добавить идею в очередь','eng-idea',item.id,'small')}</div>
     ${item.link && /^https:\/\//i.test(item.link)?`<a class="eng-jump" href="${safe(item.link)}" rel="noreferrer" target="_blank">Открыть ролик в ${safe(item.channel)} ↗</a>`:''}`;
   }
