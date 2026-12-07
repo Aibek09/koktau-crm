@@ -1,10 +1,11 @@
+import {renderSocial} from './social/pages.js';
 import {icon} from './icons.js';
 const root=document.getElementById('root');
 const result=await fetch('./metrics.json');
 if(!result.ok)throw Error('Не удалось загрузить опубликованный срез');
 const s=await result.json();
 const sections=[
- ['overview','Рабочий стол','grid'],['visitors','Посещаемость','traffic'],['floor-map','Помещения по этажам','layers'],['markup','На проверке','tool'],['agreements','Договоры и сроки','calendar'],['balances','Долги по 1С','wallet'],['payers','Кто платит','wallet'],['losses','Потери','chart'],['opportunities','Возможности','opportunity'],['forecast','Прогноз','trend'],['report','Отчёт собственнику','files'],['data','Данные','database'],['leasing','Воронка аренды','funnel'],['documents','Документы','files'],['handover','Передача помещения','key']
+ ['overview','Рабочий стол','grid'],['marketing','Маркетинг','chart'],['feedback','Обращения и отзывы','files'],['visitors','Посещаемость','traffic'],['floor-map','Помещения по этажам','layers'],['markup','На проверке','tool'],['agreements','Договоры и сроки','calendar'],['balances','Долги по 1С','wallet'],['payers','Кто платит','wallet'],['losses','Потери','chart'],['opportunities','Возможности','opportunity'],['forecast','Прогноз','trend'],['report','Отчёт собственнику','files'],['data','Данные','database'],['leasing','Воронка аренды','funnel'],['documents','Документы','files'],['handover','Передача помещения','key']
 ];
 const h=x=>String(x??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=x=>x==null?'—':new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(x);
@@ -79,12 +80,14 @@ function render(){
  const aliases={map:'floor-map',debts:'balances',contracts:'agreements',summary:'overview'};
  const section=sections.find(x=>x[0]===(aliases[hash]||hash))||sections[0];
  const [key,title]=section;
- document.title=title+' · Коктау';
+ document.title=title+' · Коктал';
  if(!root.querySelector('.app-shell')){
-  root.innerHTML='<div class="app-shell"><aside class="sidebar" id="section-menu"><a class="brand" href="#overview"><img width="35" height="35" src="./mark.svg" alt=""><span><strong>Коктау</strong><small>CRM торгового центра</small></span></a><nav aria-label="Разделы"></nav><div class="side-foot"><span class="pill">Срез CRM</span></div></aside><button class="nav-dismiss" type="button" aria-label="Закрыть меню" data-menu></button><div class="workspace"><header class="top"><button class="menu btn" data-menu type="button" aria-controls="section-menu" aria-label="Меню">'+icon('menu')+'</button><a class="search-trigger" href="#data">'+icon('search')+' Найти в реестре</a><span class="demo-indicator">Срез CRM</span></header><main></main></div></div>';
+  root.innerHTML='<div class="app-shell"><aside class="sidebar" id="section-menu"><a class="brand" href="#overview"><img width="35" height="35" src="./mark.svg" alt=""><span><strong>Коктал</strong><small>CRM торгового центра</small></span></a><nav aria-label="Разделы"></nav><div class="side-foot"><span class="pill">Срез CRM</span></div></aside><button class="nav-dismiss" type="button" aria-label="Закрыть меню" data-menu></button><div class="workspace"><header class="top"><button class="menu btn" data-menu type="button" aria-controls="section-menu" aria-label="Меню">'+icon('menu')+'</button><a class="search-trigger" href="#data">'+icon('search')+' Найти в реестре</a><span class="demo-indicator">Срез CRM</span></header><main></main></div></div>';
  }
  root.querySelector('nav').innerHTML=sections.map(([id,label,g])=>'<a href="#'+id+'" '+(id===key?'aria-current="page"':'')+'>'+icon(g)+'<span>'+h(label)+'</span></a>').join('');
- root.querySelector('main').innerHTML='<header class="page-head"><h1>'+h(title)+'</h1></header>'+page(key,new URLSearchParams(query))+note('Опубликовано '+dt(s.published)+' · Обезличенный срез CRM. Реестр от '+dt(s.registry)+'.');
+ if(key==='marketing'||key==='feedback'){
+   renderSocial(root.querySelector('main'),key,new URLSearchParams(query));
+ } else root.querySelector('main').innerHTML='<header class="page-head"><h1>'+h(title)+'</h1></header>'+page(key,new URLSearchParams(query))+note('Опубликовано '+dt(s.published)+' · Обезличенный срез CRM. Реестр от '+dt(s.registry)+'.');
  root.querySelector('.sidebar').classList.toggle('open',opened);root.querySelector('[aria-controls=section-menu]').setAttribute('aria-expanded',String(opened));
 }
 root.addEventListener('click',e=>{if(e.target.closest('[data-menu]')){opened=!opened;render()}if(e.target.closest('[data-print]'))window.print()});
