@@ -104,7 +104,7 @@ function overview(state,match,mode,{safe},params) {
   const display=n=>Number.isFinite(n)?number(n):'—';
   const delta=([a,b])=>a==null||b==null?'Нет базы сравнения':(a-b>0?'+':'')+number(a-b)+' к пред. периоду';
   const url=(tab,filters={})=>href(tab,mode,'',new URLSearchParams(filters));
-  const focus=(tab,filters,title,n,action)=>`<a class="mk-task" href="${url(tab,filters)}"><b>${n}</b><span>${title}</span><small>${action} →</small></a>`;
+  const focus=(tab,filters,title,n,action)=>`<a class="mk-queue ${n?'':'empty'}" href="${url(tab,filters)}"><strong>${title}</strong><b>${n}</b><small>${action} →</small></a>`;
   const rating=[current,prior].map(period=>{const scored=reviews.filter(t=>period.includes(opened(t)[0])&&Number.isFinite(t.rating));return scored.length?scored.reduce((s,t)=>s+t.rating,0)/scored.length:null;});
   const peak=Math.max(1,...platforms.flatMap(p=>p.series?.slice(length)||[]));
   const step=Math.pow(10,Math.floor(Math.log10(peak)));
@@ -123,7 +123,7 @@ function overview(state,match,mode,{safe},params) {
   <div class="mk-grid"><section class="mk-panel"><h3>Просмотры по дням</h3><div class="mk-legend">${platforms.map((p,i)=>`<span class="mk-key k${i}">${p.name}</span>`).join('')}</div>
   ${platforms.some(p=>p.series)?`<div class="mk-plot"><div class="mk-scale" aria-hidden="true"><span>${number(max)}</span><span>${number(max/2)}</span><span>0</span></div><div class="mk-chart" aria-label="Просмотры по дням">${current.map((day,i)=>`<div tabindex="0" title="${shortDate(day)} · ${platforms.map(p=>p.name+' '+display(p.series?.[length+i])).join(' · ')}">${platforms.map((p,j)=>`<i class="k${j}" style="height:${(p.series?.[length+i]||0)/max*100}%"></i>`).join('')}</div>`).join('')}</div><div class="mk-axis"><span>${shortDate(current[0])}</span><span>${shortDate(end)}</span></div></div>`:'<p>Дневная история просмотров недоступна.</p>'}</section>
   ${queueBlock}</div>
-  <div class="mk-grid"><section class="mk-panel"><h3>Требует внимания</h3>${focus('reviews',{queue:'waiting'},'Отзывы без ответа',reviews.filter(awaitingReply).length,'Ответить')}${focus('inbox',{queue:'waiting'},'Сообщения ждут ответа',messages.filter(awaitingReply).length,'Открыть')}${focus('comments',{queue:'waiting'},'Комментарии без ответа',comments.filter(awaitingReply).length,'Ответить')}${focus('rent',{queue:'due'},'Наступил срок контакта',rentals.filter(t=>dueContact(leads.find(l=>l.id===t.lead))).length,'Связаться')}</section>
+  <div class="mk-grid"><section class="mk-panel"><h3>Требует внимания</h3><div class="mk-work-queues">${focus('reviews',{queue:'waiting'},'Отзывы без ответа',reviews.filter(awaitingReply).length,'Ответить')}${focus('inbox',{queue:'waiting'},'Сообщения ждут ответа',messages.filter(awaitingReply).length,'Открыть')}${focus('comments',{queue:'waiting'},'Комментарии без ответа',comments.filter(awaitingReply).length,'Ответить')}${focus('rent',{queue:'due'},'Пора связаться с лидом',rentals.filter(t=>dueContact(leads.find(l=>l.id===t.lead))).length,'Связаться')}</div></section>
   <section class="mk-panel"><h3>Результаты роликов</h3><small>Все публикации · к медиане своего аккаунта</small><table><thead><tr><th>Платформа</th><th>Выше обычного</th><th>Ниже обычного</th></tr></thead><tbody>${platforms.map(p=>`<tr><td>${channelMark(p.name)} ${p.name}</td><td>${scoreLink(p.name,'Выше обычного')}</td><td>${scoreLink(p.name,'Ниже обычного')}</td></tr>`).join('')}</tbody></table></section></div>
   <div class="mk-grid"><section class="mk-panel"><h3>Обращения и отзывы</h3><small>Новые сообщения и комментарии · ${display(received[0])} (${delta(received)})</small><div>${badges('inbox',messages,t=>t.status)||'Нет сообщений'}</div><p>Отзывы за период <b>${display(newReviews[0])}</b> · ${delta(newReviews)}</p><p>Средняя оценка новых отзывов 2ГИС <b>${display(rating[0])}</b> / 5 · ранее ${display(rating[1])}</p></section>
   <section class="mk-panel"><h3>Заявки на аренду</h3><small>Новые заявки · ${display(newLeads[0])} (${delta(newLeads)})</small><p>Подтверждённых встреч: ${leads.filter(l=>!l.outcome&&l.meeting?.status==='Подтверждено').length}</p><div>${badges('rent',rentals,t=>{const l=leads.find(l=>l.id===t.lead);return l?.outcome?'Завершено':l?.stage||'Входящая заявка';})||'Нет заявок'}</div></section></div></div>`;
@@ -157,12 +157,29 @@ function register(rows,params,tab,mode,ui,groupLabel) {
   return {list,id:selected?.id};
 }
 
+
+function videoInsights(item, score) {
+  const fmt=n=>Number.isFinite(n)?number(n):'—';
+  const comparison=score.metrics.filter(m=>Number.isFinite(m.value)||m.name!=='Досмотры').map(m=>{
+    const scale=Math.max(m.value||0,m.base||0,1);
+    const bar=(label,value,kind)=>`<div class="reel-bar ${kind}"><span>${label}</span><i aria-hidden="true"><em style="width:${Number.isFinite(value)?100*value/scale:0}%"></em></i><b>${fmt(value)}${Number.isFinite(value)?m.unit:''}</b></div>`;
+    return `<section><h4>${m.name}</h4>${bar('Ролик',m.value,'current')}${bar('Медиана ('+m.n+')',m.base,'baseline')}</section>`;
+  }).join('');
+  const entries=[['Лайки',item.likes,'#4169ba'],['Комментарии',item.comments,'#9774c4'],['Репосты',item.shares,'#44a195']];
+  if(Number.isFinite(item.saved)) entries.push(['Сохранения',item.saved,'#d4a34f']);
+  const total=entries.every(([,n])=>Number.isFinite(n))?entries.reduce((sum,[,n])=>sum+n,0):null;
+  let end=0;
+  const stops=total>0?entries.map(([,n,color])=>{const start=end; end+=100*n/total; return color+' '+start+'% '+end+'%';}).join(','):'';
+  const extra=[['Охват',item.reach,''],['Среднее время просмотра',item.averageWatchMs,' с'],['Время просмотра всего',item.watchMs,' мин']].filter(([,v])=>Number.isFinite(v)).map(([label,v,unit])=>`<div><small>${label}</small><strong>${number(unit===' с'?v/1000:unit===' мин'?v/60000:v)}${unit}</strong></div>`).join('');
+  return `<div class="reel-comparison">${comparison}</div>${extra?'<div class="reel-extra">'+extra+'</div>':''}<h3 class="reel-subtitle">Реакции</h3><div class="reel-reactions">${total!==null?`<div class="reel-ring" style="${stops?'background:conic-gradient('+stops+')':''}"><b aria-label="Всего реакций: ${total}">${fmt(total)}</b></div>`:''}<div class="reel-legend">${entries.map(([label,n,color])=>`<div><i style="background:${color}"></i><span>${label}</span><b>${fmt(n)}</b></div>`).join('')}</div></div>`;
+}
+
 function content(data,match,ui,params,mode,tab) {
   const {safe,button}=ui, videos=data.videos.filter(match);
   const rows=videos.map(video=>{
     const score=stats(video,videos), engagement=rate(video);
     return {id:video.id,channel:video.channel,group:video.channel,title:video.title,
-      meta:recordAccount(video)+' · '+number(video.views)+' просмотров',status:score.label,
+      meta:recordAccount(video)+' · '+(Number.isFinite(video.views)?number(video.views)+' просмотров':'Просмотры не получены'),status:score.label,
       tone:score.label==='Выше обычного'?'green':score.label==='Ниже обычного'?'amber':'blue',
       next:engagement===null?'Нет данных':number(engagement)+'%'};
   });
@@ -171,9 +188,8 @@ function content(data,match,ui,params,mode,tab) {
   let detail='';
   if(item) {
     const score=stats(item,videos), idea=data.ideas.find(i=>match(i)&&i.video===item.id);
-    detail=`<small>${safe(item.channel)} · ${safe(recordAccount(item))} · за ${item.days} дн.</small><h2>${safe(item.title)}</h2><div class="eng-result"><small>Оценка ролика</small><strong>${score.label}</strong><span>Индекс к базе · ${score.ratio===null?'—':score.ratio.toLocaleString('ru-RU',{maximumFractionDigits:3})+'×'}</span></div>
-    <div class="eng-basis"><b>Метрика</b><b>Ролик</b><b>Медиана (n)</b>${score.metrics.map(m=>`<span>${m.name}</span><span>${Number.isFinite(m.value)?number(m.value)+m.unit:'Нет данных'}</span><span>${m.base===null?'—':number(m.base)+m.unit} (${m.n})</span>`).join('')}</div>
-    <small>Лайки · ${number(item.likes)}　Комментарии · ${number(item.comments)}　Репосты · ${number(item.shares)}</small>
+    detail=`<small>${safe(item.channel)} · ${safe(recordAccount(item))} · за ${item.days} дн.</small><h2>${safe(item.title)}</h2><div class="eng-result ${score.label==='Ниже обычного'?'reel-low':score.label==='Выше обычного'?'':'reel-neutral'}"><small>Оценка ролика</small><strong>${score.label}</strong><span>Индекс к базе · ${score.ratio===null?'—':score.ratio.toLocaleString('ru-RU',{maximumFractionDigits:3})+'×'}</span></div>
+    ${videoInsights(item,score)}
     <div class="eng-actions">${idea?jump('Материал в очереди','queue',mode,idea.id):button('Добавить идею в очередь','eng-idea',item.id,'small')}</div>
     ${item.link && /^https:\/\//i.test(item.link)?`<a class="eng-jump" href="${safe(item.link)}" rel="noreferrer" target="_blank">Открыть ролик в ${safe(item.channel)} ↗</a>`:''}`;
   }
